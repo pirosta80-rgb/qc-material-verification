@@ -256,6 +256,31 @@ function renderResult(statusClass, title, bodyHtml) {
   box.innerHTML = `<div class="badge">${title}</div><div class="kv">${bodyHtml}</div>`;
 }
 
+// Urutkan Unique No. berdasarkan 2 angka tahun di depan (terbaru ke terlama),
+// lalu urutan kode/nomor di belakangnya secara natural.
+function sortLotsByYearDesc(lots) {
+  return [...lots].sort((a, b) => {
+    const unA = (a.unique_no || '').trim().toUpperCase();
+    const unB = (b.unique_no || '').trim().toUpperCase();
+
+    const yearA = parseInt(unA.slice(0, 2), 10);
+    const yearB = parseInt(unB.slice(0, 2), 10);
+
+    // Bandingkan 2 digit tahun terlebih dahulu (descending: 26 -> 25 -> 24)
+    const validA = Number.isFinite(yearA);
+    const validB = Number.isFinite(yearB);
+    if (validA && validB && yearA !== yearB) {
+      return yearB - yearA;
+    }
+    if (validA !== validB) {
+      return validA ? -1 : 1;
+    }
+
+    // Jika tahun sama, urutkan sisanya secara natural (descending)
+    return unB.localeCompare(unA, undefined, { numeric: true });
+  });
+}
+
 searchForm.addEventListener('submit', (e) => {
   e.preventDefault();
   hideSuggestions();
@@ -291,7 +316,7 @@ searchForm.addEventListener('submit', (e) => {
 
   // Skenario B: Cocok dengan Material No. (Engineering Master)
   const engItem = engMap.get(query);
-  const lots = qcByMatMap.get(query) || [];
+  const lots = sortLotsByYearDesc(qcByMatMap.get(query) || []);
 
   if (engItem) {
     let html = `
